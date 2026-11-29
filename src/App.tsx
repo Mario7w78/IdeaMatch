@@ -1,5 +1,4 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { DevMailbox } from './components/DevMailbox'
 import { AuthProvider } from './context/AuthContext'
 import { AppLayout } from './layouts/AppLayout'
 import { NAV_ITEMS, PUBLISH_ITEM } from './layouts/navigation'
@@ -77,7 +76,6 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
-        {import.meta.env.DEV && <DevMailbox />}
       </AuthProvider>
     </BrowserRouter>
   )

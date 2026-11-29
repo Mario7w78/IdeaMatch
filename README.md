@@ -32,7 +32,7 @@ src/
 
 Mientras no exista backend, `services/auth/mockAuthService.ts` guarda usuarios,
 tokens y sesión en `localStorage`. Los correos de activación y recuperación
-se pueden abrir desde el botón **Correos de prueba** (solo en modo desarrollo).
+no se envían: quedan en `localStorage` (clave `im.mailbox`).
 
 Para integrar la API real basta con implementar la interfaz `AuthService`
 (`services/auth/types.ts`) con llamadas HTTP y exportarla en `services/auth/index.ts`.
