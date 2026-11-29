@@ -30,6 +30,7 @@
   --color-warning-500: #f08a4b;
 
   --shadow-card: 0 1px 2px rgb(31 29 43 / 0.04), 0 4px 16px rgb(31 29 43 / 0.04);
+  --animate-spin: spin 1.5s linear infinite;
 }
 
 @layer base {
@@ -48,7 +49,7 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
   }
 }

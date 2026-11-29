@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   applicationService,
@@ -17,7 +18,12 @@ interface ApplyRoleModalProps {
   onApplied?: () => void
 }
 
-export function ApplyRoleModal({
+export function ApplyRoleModal(props: ApplyRoleModalProps) {
+  if (!props.open) return null
+  return <ApplyRoleModalContent {...props} />
+}
+
+function ApplyRoleModalContent({
   open,
   onClose,
   userId,
@@ -30,34 +36,43 @@ export function ApplyRoleModal({
   const [selectedRoleId, setSelectedRoleId] = useState<string>('')
   const [note, setNote] = useState('')
   const [loading, setLoading] = useState(false)
+  const [dataStatus, setDataStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [reloadTrigger, setReloadTrigger] = useState(0)
   const [alreadyApplied, setAlreadyApplied] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!open) return
     let active = true
     async function loadData() {
-      const list = await applicationService.getAvailableProjects()
-      if (!active) return
-      setProjects(list)
-      const defaultProj = initialProjectId || list[0]?.id || ''
-      setSelectedProjectId(defaultProj)
-      const proj = list.find((p) => p.id === defaultProj)
-      setSelectedRoleId(initialRoleId || proj?.roles[0]?.id || '')
-      setNote('')
-      setError(null)
-
-      if (defaultProj && userId) {
-        const applied = await applicationService.hasAppliedToProject(userId, defaultProj)
+      try {
+        const list = initialProjectId
+          ? [await applicationService.getProject(initialProjectId)].filter(
+              (project): project is ApplicationProject => project !== null,
+            )
+          : await applicationService.getAvailableProjects()
         if (!active) return
+        const defaultProj = initialProjectId || list[0]?.id || ''
+        const proj = list.find((p) => p.id === defaultProj)
+        const applied = defaultProj && userId
+          ? await applicationService.hasAppliedToProject(userId, defaultProj)
+          : false
+        if (!active) return
+        setProjects(list)
+        setSelectedProjectId(defaultProj)
+        setSelectedRoleId(initialRoleId || proj?.roles[0]?.id || '')
+        setNote('')
+        setError(null)
         setAlreadyApplied(applied)
+        setDataStatus('ready')
+      } catch {
+        if (active) setDataStatus('error')
       }
     }
     loadData()
     return () => {
       active = false
     }
-  }, [open, initialProjectId, initialRoleId, userId])
+  }, [initialProjectId, initialRoleId, userId, reloadTrigger])
 
   const currentProject = projects.find((p) => p.id === selectedProjectId)
   const currentRole = currentProject?.roles.find((r) => r.id === selectedRoleId) as
@@ -103,8 +118,6 @@ export function ApplyRoleModal({
     }
   }
 
-  if (!open) return null
-
   return (
     <Modal
       open={open}
@@ -113,6 +126,24 @@ export function ApplyRoleModal({
       description="Selecciona el proyecto y el rol al que deseas postular, adjuntando tu nota de presentación."
       maxWidth="lg"
     >
+      {dataStatus === 'loading' ? (
+        <div role="status" className="flex min-h-48 flex-col items-center justify-center gap-3 text-sm text-muted">
+          <LoaderCircle size={32} className="animate-spin text-brand-600" aria-hidden="true" />
+          Cargando datos de la postulación…
+        </div>
+      ) : dataStatus === 'error' ? (
+        <div className="space-y-4">
+          <Alert tone="danger">No se pudo cargar la información para postular.</Alert>
+          <Button variant="secondary" onClick={() => {
+            setDataStatus('loading')
+            setReloadTrigger((value) => value + 1)
+          }}>
+            Reintentar
+          </Button>
+        </div>
+      ) : projects.length === 0 ? (
+        <Alert tone="warning">No hay proyectos disponibles para postular.</Alert>
+      ) : (
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && <Alert tone="danger">{error}</Alert>}
 
@@ -226,6 +257,7 @@ export function ApplyRoleModal({
           </Button>
         </div>
       </form>
+      )}
     </Modal>
   )
 }

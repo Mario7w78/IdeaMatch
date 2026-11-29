@@ -22,7 +22,7 @@ export function ReceivedApplicationsPage() {
   const [revision, setRevision] = useState(0)
 
   async function decide(applicationId: string, action: 'accept' | 'reject') {
-    if (!window.confirm(action === 'accept' ? '¿Aceptar a este candidato?' : '¿Rechazar a este candidato?')) return
+    if (action === 'reject' && !window.confirm('¿Rechazar a este candidato?')) return
     setBusyId(applicationId)
     setNotice('')
     try {

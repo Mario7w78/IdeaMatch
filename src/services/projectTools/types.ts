@@ -42,5 +42,6 @@ export function parseToolUrl(value: string): { tool: ExternalTool; url: string }
   if (u.protocol !== 'https:' || u.username || u.password || u.port) return null
   const tool = HOSTS[u.hostname.replace(/^www\./, '')]
   if (!tool || u.pathname.replace(/\/+$/, '') === '') return null
-  return { tool, url: u.toString().replace(/\/$/, '') }
+  const url = u.toString().replace(/\/$/, '')
+  return url.length <= 500 ? { tool, url } : null
 }

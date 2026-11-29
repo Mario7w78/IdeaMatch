@@ -1,12 +1,13 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App'
+import { ApplyRoleModal } from '../components/applications/ApplyRoleModal'
 import { AuthProvider } from '../context/AuthContext'
 import type { AuthService } from '../services/auth'
 import { createMockAuthService } from '../services/auth/mockAuthService'
-import { applicationService } from '../services/applications'
+import { applicationService, SEED_PROJECTS, type ApplicationProject } from '../services/applications'
 
 function renderAt(path: string, authService: AuthService) {
   return render(
@@ -27,6 +28,55 @@ describe('Sprint 1 — Gestión de Postulaciones del Colaborador (HU21 a HU24)',
     authService = createMockAuthService({ delayMs: 0, origin: 'http://localhost' })
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  describe('Carga del formulario de postulación', () => {
+    it('muestra el indicador hasta que llegan el proyecto y el estado de postulación', async () => {
+      let resolveProject!: (project: ApplicationProject | null) => void
+      let resolveApplied!: (applied: boolean) => void
+      vi.spyOn(applicationService, 'getProject').mockImplementation(
+        () => new Promise((resolve) => { resolveProject = resolve }),
+      )
+      vi.spyOn(applicationService, 'hasAppliedToProject').mockImplementation(
+        () => new Promise((resolve) => { resolveApplied = resolve }),
+      )
+      const listSpy = vi.spyOn(applicationService, 'getAvailableProjects')
+
+      render(
+        <ApplyRoleModal
+          open
+          onClose={() => {}}
+          userId="user2"
+          initialProjectId="proj-neurobloom"
+          initialRoleId="role-nb-designer"
+        />,
+      )
+
+      expect(screen.getByRole('status')).toHaveTextContent('Cargando datos de la postulación…')
+      expect(screen.queryByLabelText(/nota de presentación/i)).not.toBeInTheDocument()
+      expect(listSpy).not.toHaveBeenCalled()
+
+      resolveProject(SEED_PROJECTS[0])
+      await waitFor(() => expect(applicationService.hasAppliedToProject).toHaveBeenCalled())
+      expect(screen.getByRole('status')).toBeInTheDocument()
+
+      resolveApplied(false)
+      expect(await screen.findByLabelText(/nota de presentación/i)).toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
+
+    it('muestra una opción para reintentar cuando falla la carga', async () => {
+      vi.spyOn(applicationService, 'getAvailableProjects').mockRejectedValue(new Error('Sin conexión'))
+      render(<ApplyRoleModal open onClose={() => {}} userId="user2" />)
+
+      expect(await screen.findByText('No se pudo cargar la información para postular.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+      expect(screen.queryByLabelText(/nota de presentación/i)).not.toBeInTheDocument()
+    })
+  })
+
   describe('HU24: Panel "Mis Postulaciones" (Colaborador)', () => {
     it('Escenario Feliz: muestra la tabla con proyecto, rol, fecha y estado para usuario con postulaciones', async () => {
       // Mariana Soto (user1) tiene 6 postulaciones en seed data
@@ -40,6 +90,10 @@ describe('Sprint 1 — Gestión de Postulaciones del Colaborador (HU21 a HU24)',
       expect(screen.getByText('Enviadas')).toBeInTheDocument()
       expect(screen.getAllByText('En revisión').length).toBeGreaterThanOrEqual(1)
       expect(screen.getAllByText('Aceptada').length).toBeGreaterThanOrEqual(1)
+      expect(within(screen.getByTestId('app-row-app-mb-3')).getByRole('link', { name: 'Ver equipo' }))
+        .toHaveAttribute('href', '/app/proyecto/proj-verdecerca/equipo')
+      expect(within(screen.getByTestId('app-row-app-mb-1')).queryByRole('link', { name: 'Ver equipo' }))
+        .not.toBeInTheDocument()
       expect(screen.getByText('Finalizadas')).toBeInTheDocument()
 
       // Proyectos en la tabla

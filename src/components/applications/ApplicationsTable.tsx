@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import type { Application } from '../../services/applications'
 import { ApplicationBadge } from './ApplicationBadge'
 
@@ -95,6 +96,14 @@ export function ApplicationsTable({
                 >
                   Ver detalle
                 </button>
+                {app.status === 'ACCEPTED' && (
+                  <Link
+                    to={`/app/proyecto/${encodeURIComponent(app.projectId)}/equipo`}
+                    className="text-xs sm:text-sm font-semibold text-brand-600 hover:text-brand-700 focus-visible:rounded-sm"
+                  >
+                    Ver equipo
+                  </Link>
+                )}
                 {isPending && onCancelApplication && (
                   <button
                     type="button"
