@@ -46,17 +46,30 @@ describe('HU35-FE · Número de mensajes sin leer en «Mensajes»', () => {
   })
 
   it('si no hay mensajes pendientes no muestra el número', async () => {
-    const future = new Date(Date.now() + 60_000).toISOString()
-    freshMock((cs) => cs.forEach((c) => (c.reads.user1 = future)))
+    // Las horas fijas del seed pueden quedar en el futuro cuando CI corre de madrugada (UTC).
+    freshMock((cs) => cs.forEach((c) => {
+      const latest = Math.max(Date.now(), ...c.messages.map((message) => Date.parse(message.sentAt)))
+      c.reads.user1 = new Date(latest + 60_000).toISOString()
+    }))
     await openAs('user1@ideamatch.com')
 
     await waitFor(() => expect(chatService.list).toHaveBeenCalled())
+    // Esperar la respuesta y el render, no solo el inicio de la consulta.
+    await act(async () => {
+      await vi.mocked(chatService.list).mock.results[0].value
+    })
     expect(screen.queryByTestId('messages-unread-badge')).not.toBeInTheDocument()
     expect(messagesLink()).toHaveAccessibleName('Mensajes')
   })
 
   it('baja al abrir una conversación y sube cuando llega un mensaje de otro integrante', async () => {
-    const mock = freshMock()
+    // La lectura debe ocurrir después de los mensajes semilla en cualquier zona horaria.
+    const mock = freshMock((cs) => {
+      const neuroBloom = cs.find((c) => c.id === 'conv-1')!
+      neuroBloom.messages.forEach((message, index) => {
+        message.sentAt = new Date(Date.now() - (neuroBloom.messages.length - index) * 60_000).toISOString()
+      })
+    })
     await openAs('user1@ideamatch.com', '/app/mensajes/conv-1')
 
     // Al abrir NeuroBloom se leen sus 2 mensajes: quedan 2.
