@@ -1,9 +1,15 @@
 import { SEED_PROJECTS } from '../applications/mockApplicationService'
+import { INITIAL_SKILLS_CATALOG } from '../profile/mockProfileService'
 import type { ApplicationProject } from '../applications/types'
 import { CATALOG_SEEDS, detailsFor } from './seedProjects'
 import {
+  MODALITY_LABELS,
   ProjectsError,
   STATUS_TRANSITIONS,
+  hasErrors,
+  validateNewProject,
+  type CategoryOption,
+  type NewProjectInput,
   type ListProjectsQuery,
   type Project,
   type ProjectStatus,
@@ -18,6 +24,9 @@ export const DEFAULT_PAGE_SIZE = 10
 
 /** Lo que se guarda: lo mínimo de postulaciones más los datos de presentación opcionales. */
 type Stored = ApplicationProject & Partial<Omit<Project, keyof ApplicationProject>>
+
+const MOCK_CATEGORIES: CategoryOption[] = ['IA', 'Fintech', 'Educación', 'Salud', 'Videojuegos', 'Sostenibilidad', 'E-commerce']
+  .map((name) => ({ id: name, name }))
 
 const NOT_FOUND = () => new ProjectsError('PROJECT_NOT_FOUND', 'El proyecto no existe o fue eliminado')
 
@@ -104,6 +113,48 @@ export class MockProjectsService implements ProjectsService {
     stored.status = next
     this.save(list)
     return toProject(stored)
+  }
+
+  async createProject(owner: { id: string; name: string }, input: NewProjectInput): Promise<Project> {
+    if (hasErrors(validateNewProject(input))) {
+      throw new ProjectsError('VALIDATION', 'Completa los campos obligatorios antes de publicar')
+    }
+    const list = this.load()
+    const id = `p-${Date.now().toString(36)}`
+    const category = MOCK_CATEGORIES.find((c) => c.id === input.categoryId)?.name ?? input.categoryId
+    const stored: Stored = {
+      id,
+      title: input.title.trim(),
+      category,
+      summary: input.summary.trim(),
+      status: 'OPEN',
+      roles: input.roles.map((r, i) => ({
+        id: `${id}-r${i + 1}`,
+        projectId: id,
+        roleName: r.name.trim(),
+        skills: r.skills,
+        vacancies: r.vacancies,
+      })),
+      description: input.description.trim(),
+      goals: [],
+      tags: [category, MODALITY_LABELS[input.modality]],
+      creatorId: owner.id,
+      creatorName: owner.name,
+      creatorBio: '',
+      createdAt: new Date().toISOString(),
+      members: [],
+    }
+    list.push(stored)
+    this.save(list)
+    return toProject(stored)
+  }
+
+  async listCategories(): Promise<CategoryOption[]> {
+    return MOCK_CATEGORIES
+  }
+
+  async listSkills(): Promise<string[]> {
+    return [...INITIAL_SKILLS_CATALOG]
   }
 
   /** Sustituye todo el catálogo (pruebas y herramientas de desarrollo). */

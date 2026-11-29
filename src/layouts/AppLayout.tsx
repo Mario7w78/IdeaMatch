@@ -22,9 +22,12 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[264px_1fr]">
       {/* Barra lateral (escritorio) */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-white lg:flex">
-        <Sidebar />
-      </aside>
+      {/* La columna completa es blanca; la barra queda fija mientras se desplaza el contenido */}
+      <div className="hidden border-r border-line bg-white lg:block">
+        <aside className="sticky top-0 flex h-dvh flex-col">
+          <Sidebar />
+        </aside>
+      </div>
 
       {/* Barra lateral (móvil) */}
       {open && (
@@ -107,7 +110,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <li key={to}>
               <NavLink
                 to={to}
-                end={to === '/app'}
+                end={to === '/app' || to === '/admin' || to === '/app/perfil'}
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   `flex h-11 items-center gap-3 rounded-xl px-4 text-[15px] transition-colors ${

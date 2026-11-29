@@ -2,7 +2,7 @@ import { ExternalLink, GitMerge, LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Badge, type BadgeTone } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { useAuth } from '../../context/useAuth'
 import {
   contributionsService,
@@ -50,6 +50,8 @@ export function ContributionsPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
 
+  const [loadError, setLoadError] = useState(false)
+
   const load = useCallback(async () => {
     const [list, pending] = await Promise.all([
       contributionsService.listForCreator(creatorId, filter === 'all' ? undefined : filter),
@@ -60,11 +62,18 @@ export function ContributionsPage() {
 
   useEffect(() => {
     let active = true
-    load().then(({ list, pending }) => {
-      if (!active) return
-      setItems(list)
-      setPendingCount(pending)
-    })
+    load()
+      .then(({ list, pending }) => {
+        if (!active) return
+        setLoadError(false)
+        setItems(list)
+        setPendingCount(pending)
+      })
+      .catch(() => {
+        if (!active) return
+        setLoadError(true)
+        setItems([])
+      })
     return () => {
       active = false
     }
@@ -89,9 +98,13 @@ export function ContributionsPage() {
       })
     } finally {
       setBusyId(null)
-      const { list, pending } = await load()
-      setItems(list)
-      setPendingCount(pending)
+      try {
+        const { list, pending } = await load()
+        setItems(list)
+        setPendingCount(pending)
+      } catch {
+        setLoadError(true)
+      }
     }
   }
 
@@ -132,19 +145,28 @@ export function ContributionsPage() {
         </div>
       )}
 
+      {loadError && (
+        <div className="mt-6">
+          <Alert tone="error">No se pudieron cargar las contribuciones. Recarga la página para intentarlo de nuevo.</Alert>
+        </div>
+      )}
+
       {!items ? (
         <div role="status" className="grid place-items-center py-20 text-muted">
           <LoaderCircle className="animate-spin" aria-label="Cargando contribuciones" />
         </div>
-      ) : items.length === 0 ? (
+      ) : loadError && items.length === 0 ? null : items.length === 0 ? (
         <section className="mt-8 flex flex-col items-center rounded-3xl border border-line bg-white px-6 py-16 text-center">
           <span className="grid size-16 place-items-center rounded-2xl bg-brand-100 text-brand-700">
             <GitMerge size={28} aria-hidden="true" />
           </span>
           <h2 className="mt-5 text-xl font-bold">{EMPTY_TEXT[filter]}</h2>
           <p className="mt-2 max-w-sm text-muted">
-            Vincula el repositorio, el diseño o el tablero de tu proyecto para recibir su actividad.
+            Vincula el repositorio, el diseño o el tablero en la página de tu proyecto para recibir su actividad.
           </p>
+          <ButtonLink to="/app/mis-proyectos" variant="secondary" className="mt-6">
+            Ir a mis proyectos
+          </ButtonLink>
         </section>
       ) : (
         <ul className="mt-8 space-y-4">
@@ -181,7 +203,7 @@ export function ContributionsPage() {
                       ) : (
                         <>
                           Sin cuenta asociada ·{' '}
-                          <span className="font-medium text-ink">{c.actorEmail}</span>
+                          <span className="font-medium text-ink">{c.actorEmail || c.actorName || 'autor desconocido'}</span>
                         </>
                       )}{' '}
                       · {formatDate(c.receivedAt)}
@@ -213,7 +235,9 @@ export function ContributionsPage() {
                 )}
                 {c.status === 'unassociated' && (
                   <p className="mt-4 text-sm text-muted">
-                    Ninguna cuenta de IdeaMatch usa este correo, así que no se puede validar ni afecta a otros usuarios.
+                    {c.actorEmail
+                      ? 'Ninguna cuenta de IdeaMatch usa este correo, así que no se puede validar ni afecta a otros usuarios.'
+                      : 'La herramienta no envió un correo para asociarla a una cuenta, así que no se puede validar ni afecta a otros usuarios.'}
                   </p>
                 )}
               </li>

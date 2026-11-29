@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Folder,
   GitMerge,
   Layers,
@@ -59,8 +60,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Mail,
   },
   {
+    to: '/admin',
+    label: 'Panel de control',
+    icon: BarChart3,
+    adminOnly: true,
+  },
+  {
     to: '/admin/reports',
-    label: 'Administración',
+    label: 'Moderación',
     icon: ShieldCheck,
     adminOnly: true,
   },
@@ -76,6 +83,5 @@ export const PUBLISH_ITEM: NavItem = {
   to: '/app/publicar',
   label: 'Publicar una idea',
   icon: LayoutGrid,
-  sprint: 3,
   description: 'Asistente de 3 pasos: la idea, los roles y vacantes, y la vista previa.',
 }

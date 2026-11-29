@@ -2,6 +2,7 @@ import { LoaderCircle, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { EditProfileModal } from '../../components/profile/EditProfileModal'
+import { ProfileContributions } from '../../components/profile/ProfileContributions'
 import { ProfileAbout } from '../../components/profile/ProfileAbout'
 import { ProfileExperience } from '../../components/profile/ProfileExperience'
 import { ProfileHeader } from '../../components/profile/ProfileHeader'
@@ -134,6 +135,7 @@ export function ProfilePage() {
         <div className="space-y-6 rounded-2xl border border-line bg-white p-6 sm:p-8 shadow-xs">
           <ProfileAbout bio={data.bio} skills={data.skills || []} />
           <ProfileExperience experiences={data.verifiedExperiences || []} />
+          <ProfileContributions key={data.userId} userId={data.userId} />
         </div>
 
         {/* Columna derecha: Disponibilidad, Enlaces e Insignias */}

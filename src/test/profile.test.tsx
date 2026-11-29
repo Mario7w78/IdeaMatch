@@ -7,7 +7,7 @@ import { AuthProvider } from '../context/AuthContext'
 import type { AuthService } from '../services/auth'
 import { createMockAuthService } from '../services/auth/mockAuthService'
 import { clearMailbox, readMailbox } from '../services/mailbox'
-import { profileService } from '../services/profile'
+import { profileService } from '../services/profile/mockProfileService'
 
 function renderAt(path: string, authService: AuthService) {
   return render(

@@ -15,6 +15,8 @@ import { ProjectDetailPage } from './pages/app/ProjectDetailPage'
 import { ReceivedApplicationsPage } from './pages/app/ReceivedApplicationsPage'
 import { OwnerProjectsPage } from './pages/app/OwnerProjectsPage'
 import { ProjectTeamPage } from './pages/app/ProjectTeamPage'
+import { PublishProjectPage } from './pages/app/PublishProjectPage'
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
 import { CategoriesPage } from './pages/admin/CategoriesPage'
 import { ReportsModerationPage } from './pages/admin/ReportsModerationPage'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
@@ -27,7 +29,7 @@ import { LandingPage } from './pages/LandingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './routes/guards'
 
-const upcoming = [...NAV_ITEMS.filter((i) => i.sprint && i.to !== '/app/mis-proyectos'), PUBLISH_ITEM]
+const upcoming = NAV_ITEMS.filter((i) => i.sprint && i.to !== '/app/mis-proyectos' && i.to !== PUBLISH_ITEM.to)
 
 export function AppRoutes() {
   return (
@@ -52,6 +54,7 @@ export function AppRoutes() {
         <Route path="proyecto/:id" element={<ProjectDetailPage />} />
         <Route path="proyecto/:id/postulaciones" element={<ReceivedApplicationsPage />} />
         <Route path="proyecto/:id/equipo" element={<ProjectTeamPage />} />
+        <Route path="publicar" element={<PublishProjectPage />} />
         <Route path="mensajes" element={<MessagesPage />} />
         <Route path="mensajes/:conversationId" element={<MessagesPage />} />
         <Route path="categorias" element={<AdminRoute><CategoriesPage /></AdminRoute>} />
@@ -60,6 +63,7 @@ export function AppRoutes() {
         ))}
       </Route>
       <Route path="/admin" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+        <Route index element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
         <Route path="reports" element={<AdminRoute><ReportsModerationPage /></AdminRoute>} />
         <Route path="categories" element={<AdminRoute><CategoriesPage /></AdminRoute>} />
       </Route>

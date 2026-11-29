@@ -22,8 +22,10 @@ export interface Contribution {
   tool: ExternalTool
   summary: string
   url?: string
-  /** Correo con el que llegó el evento de la herramienta externa. */
+  /** Correo con el que llegó el evento. Vacío si la herramienta no lo envía o quien consulta no es el creador. */
   actorEmail: string
+  /** Nombre o usuario en la herramienta externa. */
+  actorName?: string
   collaboratorId?: string
   collaboratorName?: string
   status: ContributionStatus
@@ -63,6 +65,4 @@ export interface ContributionsService {
   reject(contributionId: string, creatorId: string): Promise<Contribution>
   /** HU41: contribuciones validadas de un colaborador, para su perfil público. */
   listValidatedForUser(userId: string): Promise<Contribution[]>
-  /** Simula la recepción del webhook (en producción lo hace el backend). */
-  receiveExternalEvent(event: ExternalEvent): Promise<Contribution>
 }

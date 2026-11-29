@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { contributionsService } from '../services/contributions'
+import { contributionsService } from '../services/contributions/mockContributionsService'
 import { loginAs, renderAt } from './helpers'
 
 describe('HU43 — Asociación de contribuciones externas', () => {

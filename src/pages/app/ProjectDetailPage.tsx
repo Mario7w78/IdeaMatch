@@ -1,7 +1,8 @@
 import { Check, Code2, LoaderCircle, SearchX, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { ApplyRoleModal } from '../../components/applications/ApplyRoleModal'
+import { LinkedTools } from '../../components/projects/LinkedTools'
 import { coverFor } from '../../components/projects/projectCover'
 import { ProjectStatusBadge } from '../../components/projects/ProjectStatusBadge'
 import { ProjectStatusSelector } from '../../components/projects/ProjectStatusSelector'
@@ -20,6 +21,7 @@ import { isApiEnabled } from '../../services/http/apiClient'
 export function ProjectDetailPage() {
   const { id = '' } = useParams<{ id: string }>()
   const { session } = useAuth()
+  const published = (useLocation().state as { published?: boolean } | null)?.published === true
   const userId = session?.user.id ?? ''
 
   const [project, setProject] = useState<Project | null | undefined>(undefined)
@@ -106,6 +108,12 @@ export function ProjectDetailPage() {
         <span className="text-ink">{project.title}</span>
       </nav>
 
+      {published && (
+        <div className="mt-5">
+          <Alert tone="success">¡Tu idea ya está publicada! Ahora aparece en Explorar y puede recibir postulaciones.</Alert>
+        </div>
+      )}
+
       {justApplied && (
         <div className="mt-5">
           <Alert tone="success">¡Postulación enviada! El creador del proyecto ya puede revisarla.</Alert>
@@ -129,10 +137,10 @@ export function ProjectDetailPage() {
       </section>
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
             <h2 className="text-xl font-bold">La idea</h2>
-            <p className="mt-3 leading-relaxed text-muted">{project.description}</p>
+            <p className="mt-3 leading-relaxed whitespace-pre-line text-muted">{project.description}</p>
             {project.goals.length > 0 && (
               <>
                 <h3 className="mt-6 text-lg font-bold">Lo que queremos construir</h3>
@@ -177,6 +185,10 @@ export function ProjectDetailPage() {
               ))}
             </ul>
           </section>
+
+          {(isCreator || project.members.some((m) => m.userId === userId)) && (
+            <LinkedTools key={project.id} projectId={project.id} canManage={isCreator} />
+          )}
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-24">

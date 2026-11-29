@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { projectsService } from '../services/projects'
+import { projectsService } from '../services/projects/mockProjectsService'
 import { loginAs, renderAt } from './helpers'
 
 describe('HU16 — Catálogo general de proyectos abiertos', () => {

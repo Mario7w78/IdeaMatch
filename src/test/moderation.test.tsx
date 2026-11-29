@@ -65,15 +65,15 @@ describe('HU40 — Panel de moderación para administradores', () => {
     expect(screen.queryByRole('heading', { name: 'Moderación de reportes' })).not.toBeInTheDocument()
   })
 
-  it('el acceso a Administración solo aparece en el menú del administrador', async () => {
+  it('el acceso a Moderación solo aparece en el menú del administrador', async () => {
     const admin = await loginAs('admin@ideamatch.com')
     const { unmount } = renderAt('/app', admin)
-    expect(await screen.findByRole('link', { name: 'Administración' })).toHaveAttribute('href', '/admin/reports')
+    expect(await screen.findByRole('link', { name: 'Moderación' })).toHaveAttribute('href', '/admin/reports')
     unmount()
 
     const common = await loginAs('user1@ideamatch.com')
     renderAt('/app', common)
     await screen.findByRole('link', { name: 'Contribuciones' })
-    expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Moderación' })).not.toBeInTheDocument()
   })
 })

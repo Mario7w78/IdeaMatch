@@ -63,6 +63,91 @@ export interface Project {
   members: ProjectMember[]
 }
 
+/** HU11: modalidad de trabajo del proyecto. */
+export type ProjectModality = 'remote' | 'onsite' | 'hybrid'
+
+export const MODALITY_LABELS: Record<ProjectModality, string> = {
+  remote: 'Remoto',
+  onsite: 'Presencial',
+  hybrid: 'Híbrido',
+}
+
+/** HU12: horas por semana que pide un rol. */
+export type RoleDedication = '5-10' | '10-20' | '20+'
+
+export const DEDICATION_LABELS: Record<RoleDedication, string> = {
+  '5-10': '5 a 10 h / semana',
+  '10-20': '10 a 20 h / semana',
+  '20+': 'Más de 20 h / semana',
+}
+
+export interface NewProjectRole {
+  name: string
+  vacancies: number
+  dedication: RoleDedication
+  skills: string[]
+  description?: string
+}
+
+/** HU11 + HU12: lo que llena el asistente «Publicar una idea». */
+export interface NewProjectInput {
+  title: string
+  summary: string
+  description: string
+  categoryId: string
+  modality: ProjectModality
+  roles: NewProjectRole[]
+}
+
+export interface CategoryOption {
+  id: string
+  name: string
+}
+
+export const PROJECT_LIMITS = {
+  title: 60,
+  summary: 140,
+  descriptionMin: 40,
+  description: 5000,
+  roles: 8,
+  vacancies: 10,
+} as const
+
+export type NewProjectErrors = Partial<Record<'title' | 'summary' | 'description' | 'categoryId' | 'modality' | 'roles', string>> & {
+  roleErrors?: Record<number, Partial<Record<'name' | 'vacancies', string>>>
+}
+
+/** Validación compartida por el formulario y los servicios (HU11 criterio alterno). */
+export function validateNewProject(input: NewProjectInput): NewProjectErrors {
+  const errors: NewProjectErrors = {}
+  const title = input.title.trim()
+  if (!title) errors.title = 'Escribe el nombre de tu idea.'
+  else if (title.length > PROJECT_LIMITS.title) errors.title = `Máximo ${PROJECT_LIMITS.title} caracteres.`
+  const summary = input.summary.trim()
+  if (!summary) errors.summary = 'Resume tu idea en una frase.'
+  else if (summary.length > PROJECT_LIMITS.summary) errors.summary = `Máximo ${PROJECT_LIMITS.summary} caracteres.`
+  const description = input.description.trim()
+  if (description.length < PROJECT_LIMITS.descriptionMin) {
+    errors.description = `Cuenta un poco más (mínimo ${PROJECT_LIMITS.descriptionMin} caracteres).`
+  }
+  if (!input.categoryId) errors.categoryId = 'Elige una categoría.'
+  if (!input.modality) errors.modality = 'Elige la modalidad.'
+  if (input.roles.length === 0) errors.roles = 'Agrega al menos un rol para formar tu equipo.'
+  const roleErrors: NonNullable<NewProjectErrors['roleErrors']> = {}
+  input.roles.forEach((r, i) => {
+    const e: Partial<Record<'name' | 'vacancies', string>> = {}
+    if (!r.name.trim()) e.name = 'Nombra el rol.'
+    if (!Number.isInteger(r.vacancies) || r.vacancies < 1 || r.vacancies > PROJECT_LIMITS.vacancies) {
+      e.vacancies = `Entre 1 y ${PROJECT_LIMITS.vacancies} vacantes.`
+    }
+    if (e.name || e.vacancies) roleErrors[i] = e
+  })
+  if (Object.keys(roleErrors).length) errors.roleErrors = roleErrors
+  return errors
+}
+
+export const hasErrors = (e: NewProjectErrors) => Object.keys(e).length > 0
+
 export interface ListProjectsQuery {
   page?: number
   pageSize?: number
@@ -76,7 +161,7 @@ export interface ProjectsPage {
   totalPages: number
 }
 
-export type ProjectsErrorCode = 'PROJECT_NOT_FOUND' | 'FORBIDDEN' | 'INVALID_TRANSITION'
+export type ProjectsErrorCode = 'PROJECT_NOT_FOUND' | 'FORBIDDEN' | 'INVALID_TRANSITION' | 'VALIDATION'
 
 export class ProjectsError extends Error {
   readonly code: ProjectsErrorCode
@@ -98,6 +183,12 @@ export interface ProjectsService {
   getProject(projectId: string): Promise<Project | null>
   /** Solo el creador puede cambiar el estado, y solo con una transición válida. */
   changeStatus(projectId: string, ownerId: string, next: ProjectStatus): Promise<Project>
+  /** HU11 + HU12: crea el proyecto con sus roles y lo publica (queda «Abierto»). */
+  createProject(owner: { id: string; name: string }, input: NewProjectInput): Promise<Project>
+  /** Categorías activas para el formulario de publicación. */
+  listCategories(): Promise<CategoryOption[]>
+  /** Habilidades del catálogo para los roles. */
+  listSkills(): Promise<string[]>
 }
 
 /** Vacantes libres sumando todos los roles. */
