@@ -63,7 +63,7 @@ describe('[HU42] Herramientas vinculadas al proyecto', () => {
 
   it('exige https, dominio exacto y una ruta', () => {
     expect(parseToolUrl('https://www.figma.com/design/abc')?.tool).toBe('figma')
-    for (const bad of ['http://github.com/a', 'https://github.com.evil.com/a', 'https://trello.com', 'texto']) {
+    for (const bad of ['http://github.com/a', 'https://github.com.evil.com/a', 'https://trello.com', 'texto', `https://github.com/${'a'.repeat(500)}`]) {
       expect(parseToolUrl(bad)).toBeNull()
     }
   })
