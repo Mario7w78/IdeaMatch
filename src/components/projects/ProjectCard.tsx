@@ -1,10 +1,14 @@
+import { Flag } from 'lucide-react'
+import { useState } from 'react'
+import { ReportModal } from '../reports/ReportModal'
 import { Badge } from '../ui/Badge'
-import { ButtonLink } from '../ui/Button'
+import { Button, ButtonLink } from '../ui/Button'
 import { openVacancies, teamSize, type Project } from '../../services/projects'
 import { coverFor } from './projectCover'
 import { TeamAvatars } from './TeamAvatars'
 
 export function ProjectCard({ project }: { project: Project }) {
+  const [reportOpen, setReportOpen] = useState(false)
   const skills = [...new Set(project.roles.flatMap((r) => r.skills))].slice(0, 4)
   const vacancies = openVacancies(project)
   const people = [project.creatorName, ...project.members.map((m) => m.name)]
@@ -44,7 +48,26 @@ export function ProjectCard({ project }: { project: Project }) {
           Ver proyecto
           <span className="sr-only"> {project.title}</span>
         </ButtonLink>
+        <div className="mt-2 flex justify-end">
+          <Button
+            variant="ghost"
+            size="sm"
+            iconLeft={<Flag size={14} />}
+            onClick={() => setReportOpen(true)}
+            aria-label={`Reportar publicación: ${project.title}`}
+          >
+            Reportar publicación
+          </Button>
+        </div>
       </div>
+      <ReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        projectId={project.id}
+        projectTitle={project.title}
+        creatorId={project.creatorId}
+        creatorName={project.creatorName}
+      />
     </article>
   )
 }

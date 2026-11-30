@@ -3,6 +3,7 @@ import {
   ReportsError,
   type CreateReportInput,
   type Report,
+  type ReportCause,
   type ReportStatus,
   type ReportsService,
 } from './types'
@@ -19,6 +20,16 @@ interface ApiReport {
   resolvedAt: string | null
   reporter: { id: string | number; name: string }
   resolvedBy: { id: string | number; name: string } | null
+}
+
+/** Serializer returned by `POST /api/projects/:id/reports`. */
+interface CreatedReport {
+  id: string | number
+  projectId: string | number
+  reason: ReportCause
+  description: string
+  status: 'abierto'
+  createdAt: string
 }
 
 const PAGE_SIZE = 50
@@ -49,18 +60,30 @@ function toReport(r: ApiReport): Report {
 
 function toReportsError(err: unknown): never {
   if (err instanceof ApiError) {
-    if (err.code === 'ALREADY_REPORTED')
+    const details = err.details as { constraint?: string } | undefined
+    if (err.code === 'VALIDATION' || err.status === 400)
+      throw new ReportsError('EMPTY_REASON', 'Proporcione un motivo')
+    if (
+      err.code === 'ALREADY_REPORTED' ||
+      err.message === 'Ya reportaste este proyecto' ||
+      err.message === 'Ya reportaste este elemento' ||
+      err.code === 'Ya reportaste este elemento' ||
+      details?.constraint === 'reporte_reportante_id_tipo_entidad_id_entidad_key'
+    ) {
       throw new ReportsError('DUPLICATE_REPORT', 'Ya registraste un reporte para esta publicación')
-    if (err.code === 'CANNOT_REPORT_OWN')
+    }
+    if (err.code === 'CANNOT_REPORT_OWN' || err.message === 'No puedes reportar tu propio proyecto')
       throw new ReportsError('OWN_PROJECT', 'No puedes reportar tu propio proyecto')
     if (err.code === 'REPORT_NOT_FOUND') throw new ReportsError('REPORT_NOT_FOUND', 'El reporte no existe')
     if (err.code === 'ALREADY_RESOLVED') throw new ReportsError('ALREADY_HANDLED', 'Este reporte ya fue gestionado')
-    if (err.code === 'VALIDATION') throw new ReportsError('EMPTY_REASON', 'Proporcione un motivo')
+    if (err.status === 409)
+      throw new ReportsError('DUPLICATE_REPORT', 'Ya registraste un reporte para esta publicación')
   }
+  // PROJECT_NOT_FOUND has no ReportsError code; keep the backend ApiError as-is.
   throw err
 }
 
-/** Implementación contra el backend real (`/api/projects/:id/reports` y `/api/admin/reports`). */
+/** HTTP implementation (`/api/projects/:id/reports` and `/api/admin/reports`). */
 export class HttpReportsService implements ReportsService {
   async listReports(status?: ReportStatus): Promise<Report[]> {
     const items: ApiReport[] = []
@@ -84,23 +107,23 @@ export class HttpReportsService implements ReportsService {
     const description = input.reason?.trim() ?? ''
     if (!description) throw new ReportsError('EMPTY_REASON', 'Proporcione un motivo')
     try {
-      const res = await apiRequest<{ report: { id: string | number; createdAt: string } }>(
-        `/projects/${encodeURIComponent(input.projectId)}/reports`,
+      const { report } = await apiRequest<{ report: CreatedReport }>(
+        `/projects/${encodeURIComponent(String(input.projectId))}/reports`,
         { method: 'POST', body: { reason: input.cause, description } },
       )
       return {
-        id: String(res.report.id),
-        projectId: input.projectId,
+        id: String(report.id),
+        projectId: String(report.projectId ?? input.projectId),
         projectTitle: input.projectTitle,
         creatorId: input.creatorId ?? '',
         creatorName: input.creatorName ?? '',
         creatorEmail: input.creatorEmail ?? '',
         reporterId: input.reporterId,
         reporterName: input.reporterName,
-        cause: input.cause,
-        reason: description,
+        cause: report.reason ?? input.cause,
+        reason: report.description ?? description,
         status: 'pending',
-        createdAt: res.report.createdAt,
+        createdAt: report.createdAt ?? new Date().toISOString(),
       }
     } catch (err) {
       toReportsError(err)

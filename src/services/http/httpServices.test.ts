@@ -132,15 +132,39 @@ describe('reportsService HTTP (HU39)', () => {
 
   beforeEach(() => tokenStore.set('jwt-user'))
 
-  it('escenario feliz: envía motivo y descripción al proyecto', async () => {
-    mockFetch([201, { report: { id: '3', createdAt: '2026-11-20' } }])
+  const apiReport = {
+    id: '3',
+    projectId: '5',
+    reason: 'contenido_enganoso',
+    description: 'Promete cosas falsas',
+    status: 'abierto',
+    createdAt: '2026-11-20',
+  }
+
+  it('escenario feliz: envía el contrato real a /api/projects/:id/reports', async () => {
+    mockFetch([201, { report: apiReport }])
     const report = await new HttpReportsService().createReport(input)
-    expect(report).toMatchObject({ id: '3', status: 'pending', reason: 'Promete cosas falsas' })
+    expect(report).toMatchObject({
+      id: '3',
+      projectId: '5',
+      cause: 'contenido_enganoso',
+      reason: 'Promete cosas falsas',
+      status: 'pending',
+      createdAt: '2026-11-20',
+    })
     expect(calls[0]).toMatchObject({
       url: '/api/projects/5/reports',
       method: 'POST',
+      auth: 'Bearer jwt-user',
       body: { reason: 'contenido_enganoso', description: 'Promete cosas falsas' },
     })
+    expect(calls[0].body).toEqual({ reason: 'contenido_enganoso', description: 'Promete cosas falsas' })
+  })
+
+  it('codifica el identificador del proyecto en la ruta', async () => {
+    mockFetch([201, { report: apiReport }])
+    await new HttpReportsService().createReport({ ...input, projectId: 'a/b c' })
+    expect(calls[0].url).toBe('/api/projects/a%2Fb%20c/reports')
   })
 
   it('escenario alterno: motivo vacío no llega al servidor', async () => {
@@ -149,11 +173,43 @@ describe('reportsService HTTP (HU39)', () => {
     expect(calls).toHaveLength(0)
   })
 
-  it('escenario alterno: reporte repetido', async () => {
-    mockFetch([409, { code: 'ALREADY_REPORTED', message: 'x' }])
-    await expect(new HttpReportsService().createReport(input)).rejects.toThrow(
-      'Ya registraste un reporte para esta publicación',
-    )
+  it('escenario alterno: un 400 VALIDATION muestra «Proporcione un motivo»', async () => {
+    mockFetch([
+      400,
+      {
+        code: 'VALIDATION',
+        message: 'Datos inválidos',
+        details: { fieldErrors: { description: ['Describe el problema'] } },
+      },
+    ])
+    await expect(new HttpReportsService().createReport(input)).rejects.toMatchObject({
+      code: 'EMPTY_REASON',
+      message: 'Proporcione un motivo',
+    })
+  })
+
+  it('escenario alterno: ALREADY_REPORTED muestra el mensaje exacto de la HU39', async () => {
+    mockFetch([409, { code: 'ALREADY_REPORTED', message: 'Ya reportaste este proyecto' }])
+    await expect(new HttpReportsService().createReport(input)).rejects.toMatchObject({
+      code: 'DUPLICATE_REPORT',
+      message: 'Ya registraste un reporte para esta publicación',
+    })
+  })
+
+  it('CANNOT_REPORT_OWN conserva su propio mensaje', async () => {
+    mockFetch([409, { code: 'CANNOT_REPORT_OWN', message: 'No puedes reportar tu propio proyecto' }])
+    await expect(new HttpReportsService().createReport(input)).rejects.toMatchObject({
+      code: 'OWN_PROJECT',
+      message: 'No puedes reportar tu propio proyecto',
+    })
+  })
+
+  it('PROJECT_NOT_FOUND se propaga con el mensaje del backend', async () => {
+    mockFetch([404, { code: 'PROJECT_NOT_FOUND', message: 'El proyecto no existe o fue eliminado' }])
+    await expect(new HttpReportsService().createReport(input)).rejects.toMatchObject({
+      code: 'PROJECT_NOT_FOUND',
+      message: 'El proyecto no existe o fue eliminado',
+    })
   })
 
   it('listReports traduce estados y resoluciones del backend', async () => {

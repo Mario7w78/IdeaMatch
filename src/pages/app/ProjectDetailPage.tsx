@@ -1,7 +1,8 @@
-import { Check, Code2, LoaderCircle, SearchX, UserRound } from 'lucide-react'
+import { Check, Code2, Flag, LoaderCircle, SearchX, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ApplyRoleModal } from '../../components/applications/ApplyRoleModal'
+import { ReportModal } from '../../components/reports/ReportModal'
 import { LinkedTools } from '../../components/projects/LinkedTools'
 import { coverFor } from '../../components/projects/projectCover'
 import { ProjectStatusBadge } from '../../components/projects/ProjectStatusBadge'
@@ -29,6 +30,7 @@ export function ProjectDetailPage() {
   const [creatorHasProfile, setCreatorHasProfile] = useState(false)
   const [applyRoleId, setApplyRoleId] = useState<string | null>(null)
   const [justApplied, setJustApplied] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
 
   const load = useCallback(async () => {
     const p = await projectsService.getProject(id)
@@ -240,9 +242,28 @@ export function ProjectDetailPage() {
             {!isCreator && !isOpen && (
               <p className="mt-3 text-xs text-muted">Este proyecto no recibe postulaciones por ahora.</p>
             )}
+            <div className="mt-5 border-t border-line pt-5">
+              <Button
+                variant="secondary"
+                className="w-full"
+                iconLeft={<Flag size={16} />}
+                onClick={() => setReportOpen(true)}
+              >
+                Reportar publicación
+              </Button>
+            </div>
           </section>
         </aside>
       </div>
+
+      <ReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        projectId={project.id}
+        projectTitle={project.title}
+        creatorId={project.creatorId}
+        creatorName={project.creatorName}
+      />
 
       <ApplyRoleModal
         open={applyRoleId !== null}

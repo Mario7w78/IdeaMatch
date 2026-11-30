@@ -34,7 +34,7 @@ export function ReportModal({
 }: ReportModalProps) {
   const { session } = useAuth()
   const [cause, setCause] = useState<ReportCause>('spam')
-  const [reason, setReason] = useState('')
+  const [detail, setDetail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -45,7 +45,7 @@ export function ReportModal({
     e.preventDefault()
     setError(null)
 
-    const trimmed = reason.trim()
+    const trimmed = detail.trim()
     if (!trimmed) {
       setError('Proporcione un motivo')
       return
@@ -54,6 +54,7 @@ export function ReportModal({
     setBusy(true)
     try {
       const user = session?.user
+      // The service composes `motivo` from the selected cause and this detail.
       await reportsService.createReport({
         projectId,
         projectTitle,
@@ -70,7 +71,7 @@ export function ReportModal({
       onSubmitted?.()
       setTimeout(() => {
         setSuccess(false)
-        setReason('')
+        setDetail('')
         setCause('spam')
         onClose()
       }, 1200)
@@ -141,14 +142,14 @@ export function ReportModal({
               <label htmlFor="report-reason" className="text-sm font-semibold text-ink">
                 Motivo detallado <span className="text-danger-600">*</span>
               </label>
-              <span className="text-xs text-subtle">{reason.length}/500</span>
+              <span className="text-xs text-subtle">{detail.length}/500</span>
             </div>
             <textarea
               id="report-reason"
               rows={4}
               maxLength={500}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              value={detail}
+              onChange={(e) => setDetail(e.target.value)}
               placeholder="Explica qué norma o aspecto incumple esta publicación…"
               className={`w-full rounded-xl border bg-field p-3.5 text-sm text-ink outline-none transition-colors placeholder:text-subtle focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100 ${
                 error ? 'border-danger-600 bg-danger-50/20' : 'border-line'
